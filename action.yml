@@ -1,0 +1,58 @@
+name: AppSec PR review (Fireworks Nexus)
+description: Security review of a pull request diff with Fireworks Nexus auto routing; posts one PR comment.
+branding:
+  icon: shield
+  color: orange
+inputs:
+  fireworks-api-key:
+    description: Fireworks API key (store it as a repository secret).
+    required: true
+  model:
+    description: Fireworks model id. "auto" lets Nexus route each call.
+    default: auto
+  fail-on:
+    description: Fail the job if a finding is at or above this severity (critical, high, medium, low, info). Empty = never fail.
+    default: ""
+  post-comment:
+    description: Post or update the review as a PR comment.
+    default: "true"
+  github-token:
+    description: Token used to read the PR diff and post the comment.
+    default: ${{ github.token }}
+outputs:
+  report-json:
+    description: Path to the JSON report.
+    value: ${{ steps.review.outputs.report-json }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - id: review
+      shell: bash
+      env:
+        FIREWORKS_API_KEY: ${{ inputs.fireworks-api-key }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        APPSEC_REVIEW_MODEL: ${{ inputs.model }}
+        PR_URL: ${{ github.event.pull_request.html_url }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        POST_COMMENT: ${{ inputs.post-comment }}
+      run: |
+        set -euo pipefail
+        if [ -z "${PR_URL}" ]; then
+          echo "This action runs on pull_request events only." >&2
+          exit 1
+        fi
+        out="${RUNNER_TEMP}/appsec-review"
+        mkdir -p "$out"
+        args=("$PR_URL" --out-md "$out/review.md" --out-json "$out/review.json" -q)
+        [ "$POST_COMMENT" = "true" ] && args+=(--post-comment)
+        [ -n "$FAIL_ON" ] && args+=(--fail-on "$FAIL_ON")
+        set +e
+        PYTHONPATH="${{ github.action_path }}" python -m appsec_review "${args[@]}" > /dev/null
+        code=$?
+        set -e
+        cat "$out/review.md" >> "$GITHUB_STEP_SUMMARY" || true
+        echo "report-json=$out/review.json" >> "$GITHUB_OUTPUT"
+        exit $code

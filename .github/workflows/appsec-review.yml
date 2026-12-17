@@ -1,0 +1,19 @@
+# Example: review every pull request with appsec-review.
+# Add a repository secret FIREWORKS_API_KEY first.
+name: AppSec review
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          fireworks-api-key: ${{ secrets.FIREWORKS_API_KEY }}
+          fail-on: critical
