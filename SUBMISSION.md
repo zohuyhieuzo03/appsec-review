@@ -11,7 +11,7 @@ Indie (solo).
 ## Checklist before submitting (due Mon Dec 21, 04:59 UTC = 11:59 VN)
 
 - [ ] Create a public GitHub repo on a personal account (not the work account) and push `main`.
-- [ ] Replace `<owner>` in README's GitHub Action example with the repo owner.
+- [x] Replace `<owner>` in README's GitHub Action example with the repo owner.
 - [ ] Record the demo video with your own voice from the script below (no AI voice).
 - [ ] Screenshots, account details redacted: Nexus Analytics > Usage (https://nexus.fireworks.ai/routing) and Savings (https://nexus.fireworks.ai/savings).
 - [ ] Paste the description above into the form.

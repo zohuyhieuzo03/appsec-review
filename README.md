@@ -23,7 +23,7 @@ Most teams have one security engineer for dozens of developers. Pull requests me
 Requires Python 3.9+ and nothing else (standard library only).
 
 ```bash
-git clone <this repo> && cd appsec-review
+git clone https://github.com/zohuyhieuzo03/appsec-review.git && cd appsec-review
 export FIREWORKS_API_KEY=fw_...        # read from the environment only, never logged
 ./examples/run-demo.sh                 # reviews the sample vulnerable PR end to end
 ```
@@ -67,7 +67,7 @@ jobs:
     if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v4
-      - uses: <owner>/appsec-review@main
+      - uses: zohuyhieuzo03/appsec-review@main
         with:
           fireworks-api-key: ${{ secrets.FIREWORKS_API_KEY }}
           fail-on: critical
