@@ -49,15 +49,16 @@ Use empty lists when there is nothing to report."""
 SYSTEM_TRIAGE = """You are the lead AppSec reviewer consolidating a pull-request review.
 You get the full diff and candidate findings from per-file reviewers. Your job:
 - Drop findings that are false positives or not supported by the diff.
-- Merge duplicates (same root cause and location) and keep the best wording.
-- Correct severity where needed (critical = remote, unauthenticated, high impact).
+- Drop duplicates (same root cause and location), keeping the best-worded one.
+- Correct severity where needed (critical = remote, unauthenticated or RCE, high impact).
 - Keep missing-test suggestions that are specific; merge duplicates.
 - Write a 2-3 sentence summary of the security posture of this PR for the author.
 
-Reply with ONLY a JSON object:
-{"summary": str, "keep": [{"id": int, "severity": str}],
- "missing_tests": [{"file": str, "test": str, "why": str}]}
-where "keep" lists the ids of candidate findings to keep (with the final severity)."""
+Every candidate you do not list in "drop" is kept. Reply with ONLY a JSON object:
+{"summary": str,
+ "drop": [{"id": int, "reason": str}],
+ "severity": [{"id": int, "severity": "critical|high|medium|low|info"}],
+ "missing_tests": [{"file": str, "test": str, "why": str}]}"""
 
 
 @dataclass
@@ -255,20 +256,17 @@ def review_diff(
         try:
             data, stats = _triage(client, files, findings, tests)
             usage.calls.append(stats)
-            keep = {}
-            for k in data.get("keep") or []:
-                if isinstance(k, dict) and _int_or_none(k.get("id")) is not None:
-                    keep[int(k["id"])] = _norm_sev(k.get("severity"))
-                elif _int_or_none(k) is not None:
-                    keep[int(k)] = None
-            if keep:
-                kept = []
-                for i, f in enumerate(findings):
-                    if i in keep:
-                        if keep[i]:
-                            f.severity = keep[i]
-                        kept.append(f)
-                findings = kept
+            ids = set(range(len(findings)))
+            drop = set()
+            for d in data.get("drop") or []:
+                i = _int_or_none(d.get("id") if isinstance(d, dict) else d)
+                if i in ids:
+                    drop.add(i)
+            for d in data.get("severity") or []:
+                i = _int_or_none(d.get("id")) if isinstance(d, dict) else None
+                if i in ids:
+                    findings[i].severity = _norm_sev(d.get("severity"))
+            findings = [f for i, f in enumerate(findings) if i not in drop]
             new_tests = [
                 MissingTest(file=str(t.get("file") or ""), test=str(t.get("test")), why=str(t.get("why") or ""))
                 for t in (data.get("missing_tests") or [])
