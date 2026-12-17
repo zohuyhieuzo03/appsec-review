@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "appsec-review"
+version = "0.1.0"
+description = "AppSec pull-request reviewer powered by Fireworks Nexus auto routing."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+appsec-review = "appsec_review.cli:main"
+
+[tool.setuptools]
+packages = ["appsec_review"]
